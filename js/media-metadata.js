@@ -30,9 +30,13 @@
       else if(m===226&&tag.startsWith('MPF\0'))fail('Multi-picture JPEG/MPO is not supported; stripping could invalidate embedded images.');
       else if(m===224&&tag.startsWith('JFIF\0')){if(data.length<14)fail('Invalid JFIF header.');const payload=data.slice(0,14);if(data[12]||data[13]||data.length>14){payload[12]=payload[13]=0;removed.add('JFIF thumbnail');}parts.push(join([Uint8Array.of(255,224,0,16),payload]));retained.add('JFIF display information');}
       else if(m===226&&tag.startsWith('ICC_PROFILE\0')){parts.push(b.subarray(start,end));retained.add('ICC colour profile');}
-      else if(m===238&&tag.startsWith('Adobe')){parts.push(b.subarray(start,end));retained.add('Adobe colour transform');}
+      else if(m===238&&data.length>=12&&tag.startsWith('Adobe')){
+        parts.push(Uint8Array.of(255,238,0,14), data.subarray(0,12));
+        retained.add('Adobe colour transform');
+        if(data.length>12)removed.add('Extra Adobe APP14 data');
+      }
       else if(m===254)removed.add('JPEG comments');
-      else if(m>=224&&m<=239){if(m===225)removed.add(tag.startsWith('http://ns.adobe.com/')?'XMP':'APP1 metadata');else if(m===237)removed.add('Photoshop/IPTC metadata');else if(m===235)removed.add('APP11/JUMBF segment (not provenance verification)');else removed.add('APP'+(m-224)+' ancillary segment');}
+      else if(m>=224&&m<=239){if(m===225)removed.add(tag.startsWith('http://ns.adobe.com/')?'XMP':'APP1 metadata');else if(m===237)removed.add('Photoshop/IPTC metadata');else if(m===235)removed.add('APP11/JUMBF metadata (including embedded C2PA when present)');else removed.add('APP'+(m-224)+' ancillary segment');}
       else {parts.push(b.subarray(start,end));if(m===218){scan=true;seenScan=true;}}
       p=end;
     }
@@ -51,9 +55,9 @@
       if(type==='eXIf'){const o=orientation(data);removed.add('EXIF (including GPS when present)');if(o!==1){parts.push(chunk('eXIf',minimalExif(o)));retained.add('EXIF orientation');}}
       else if(visual.has(type)){parts.push(b.subarray(p,end));if(!['IHDR','PLTE','IDAT','IEND'].includes(type))retained.add(type+' (rendering/animation information)');}
       else if(type[0]===type[0].toUpperCase())fail('Unknown critical PNG chunk: '+type+'.');
-      else if(['tEXt','zTXt','iTXt','tIME','caBX'].includes(type)){removed.add(type==='caBX'?'caBX/JUMBF chunk (not provenance verification)':type+' metadata');}
-      else { // Unknown ancillary chunks may affect appearance; preserve them rather than claim a full scrub.
-        parts.push(b.subarray(p,end));retained.add(type+' (unrecognised ancillary chunk)');
+      else if(['tEXt','zTXt','iTXt','tIME','caBX'].includes(type)){removed.add(type==='caBX'?'caBX Content Credentials metadata':type+' metadata');}
+      else {
+        removed.add(type+' ancillary metadata');
       }
       p=end;if(type==='IDAT')seenData=true;if(type==='IEND'){if(len!==0)fail('Invalid IEND chunk.');done=true;break;}
     }
@@ -75,5 +79,21 @@
     while(p<end){if(p+4>end||b[p]!==255||(b[p+1]&224)!==224)fail('Unrecognised MP3 data or trailing tag. Only complete MPEG Layer III frames are supported.');const version=(b[p+1]>>3)&3,layer=(b[p+1]>>1)&3,bi=b[p+2]>>4,si=(b[p+2]>>2)&3;if(version===1||layer!==1||bi===0||bi===15||si===3)fail('Unsupported MPEG audio frame (free-format MP3 is not supported).');const rate=[44100,48000,32000][si]/(version===3?1:version===2?2:4);const len=Math.floor((version===3?144000:72000)*(version===3?br1:br2)[bi]/rate)+((b[p+2]>>1)&1);if(len<4||p+len>end)fail('Truncated MP3 audio frame.');p+=len;frames++;}
     if(!frames)fail('No MP3 audio frames found.');return {bytes:b.subarray(start,end),removed:[...removed],retained:['MPEG audio frames and playback headers']};
   }
-  const api=Object.freeze({jpeg,png,mp3,chunk});if(typeof module==='object'&&module.exports)module.exports=api;else root.MediaMetadata=api;
+  // Standard binary identifiers, checked after stripping so that a retained
+  // stream or attachment cannot silently carry an intact manifest store.
+  const provenanceIds = [
+    [0x63,0x32,0x70,0x61,0x00,0x11,0x00,0x10,0x80,0x00,0x00,0xaa,0x00,0x38,0x9b,0x71], // JUMBF manifest store
+    [0xd8,0xfe,0xc3,0xd6,0x1b,0x0e,0x48,0x3c,0x92,0x97,0x58,0x28,0x87,0x7e,0xc4,0x81], // BMFF C2PA
+    [0xbe,0x7a,0xcf,0xcb,0x97,0xa9,0x42,0xe8,0x9c,0x71,0x99,0x94,0x91,0xe3,0xaf,0xac]  // BMFF XMP
+  ];
+  function checkProvenance(bytes) {
+    for (const id of provenanceIds) {
+      for (let pos = bytes.indexOf(id[0]); pos !== -1; pos = bytes.indexOf(id[0], pos + 1)) {
+        if (id.every((value, index) => bytes[pos + index] === value)) {
+          fail('Embedded provenance or XMP identifier remains in the output. Download withheld.');
+        }
+      }
+    }
+  }
+  const api=Object.freeze({jpeg,png,mp3,chunk,checkProvenance});if(typeof module==='object'&&module.exports)module.exports=api;else root.MediaMetadata=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

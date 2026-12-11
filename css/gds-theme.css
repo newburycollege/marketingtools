@@ -271,7 +271,7 @@ button,
 .btn-primary,
 button[type="submit"],
 #zipButton,
-.downloadLink { background: var(--gds-primary); color: var(--gds-text); }
+.downloadLink { background: var(--gds-primary); color: #ffffff; }
 .gds-button:hover,
 .app-button--primary:hover,
 .btn-primary:hover,

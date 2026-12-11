@@ -246,7 +246,7 @@ label.vacancy-toggle-option {
 .vacancy-toggle-option input:checked + span {
   background: var(--gds-primary);
   border-color: var(--gds-primary);
-  color: #ffffff;
+  color: var(--gds-text);
 }
 .vacancy-toggle-option:hover span {
   border-color: var(--gds-primary);
@@ -266,11 +266,13 @@ button,
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px;
   border: 2px solid transparent; border-radius: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none;
 }
+.gds-button,
 .app-button--primary,
 .btn-primary,
 button[type="submit"],
 #zipButton,
-.downloadLink { background: var(--gds-primary); color: #ffffff; }
+.downloadLink { background: var(--gds-primary); color: var(--gds-text); }
+.gds-button:hover,
 .app-button--primary:hover,
 .btn-primary:hover,
 button[type="submit"]:hover,
@@ -337,8 +339,6 @@ code { background: var(--gds-background); padding: 1px 4px; }
 [hidden] { display: none !important; }
 .skip-link {position:absolute;left:12px;top:-100px;z-index:100;background:#ffdd00;color:#0b0c0c;padding:12px;font-weight:bold;}
 .skip-link:focus {top:12px;}
-.gds-button, .app-button--primary, .btn-primary, button[type="submit"], #zipButton, .downloadLink, .vacancy-toggle-option input:checked + span {background:#c8293d;color:white;}
-.gds-button:hover {background:#a82033;color:white;}
 .gds-button--secondary {background:white;color:var(--gds-text);border-color:var(--gds-border);}
 .gds-button--secondary:hover {background:var(--gds-background);color:var(--gds-text);}
 .mobile-nav-toggle {display:none;}

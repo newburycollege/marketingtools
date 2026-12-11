@@ -13,18 +13,26 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
   <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <style>
+    #dropZone { padding: 1rem; border: 2px dashed #687784; border-radius: .4rem; }
+    #dropZone.dragging { outline: 3px solid currentColor; }
+    #selectedFile { display: block; overflow-wrap: anywhere; }
+    #resizeOptions { display: grid; gap: .5rem; margin: 1rem 0; }
+  </style>
 </head>
-<body data-app-key="resize" data-app-title="Marketing image resizer" data-app-intro="Upload one image and generate every required marketing size.">
+<body data-app-key="resize" data-app-title="Marketing image resizer" data-app-intro="Create JPEGs for email, web, press and social media in your browser.">
   <div id="app-shell"><p class="app-note">Loading Marketing Tools… If this message persists, refresh the page or contact Marketing.</p></div><noscript><p>This toolkit requires JavaScript to run.</p></noscript>
 
   <template id="app-page-content">
     <form id="uploadForm" class="app-form">
       <h2 class="app-section-title">Resize one image into multiple formats</h2>
-      <p class="page-description">Enter a base file name once and the app will apply it to every output automatically.</p>
 
-      <div class="form-group">
-        <label for="imageInput">Image file</label>
-        <input type="file" id="imageInput" accept="image/*" required />
+
+      <div class="form-group" id="dropZone">
+        <label for="imageInput">Choose an image or drop it here</label>
+        <input type="file" id="imageInput" accept="image/*" aria-describedby="selectedFile" />
+        <small>JPEG, PNG, WebP and other formats your browser can open. Animated images export as still JPEGs.</small>
+        <span id="selectedFile" aria-live="polite"></span>
       </div>
 
       <div class="form-group">
@@ -32,6 +40,12 @@
         <input type="text" id="fileName" placeholder="File Name" required />
       </div>
 
+      <fieldset id="resizeOptions">
+        <legend>Export options</legend>
+        <label><input type="checkbox" id="stripMetadata" checked> Strip metadata</label>
+        <label><input type="checkbox" id="autoCrop" checked> Auto-crop to subject</label>
+        <label><input type="checkbox" id="smartCompression" checked> Smart compression</label>
+      </fieldset>
       <div class="app-button-row">
         <button type="submit">Resize all</button>
       </div>
@@ -61,6 +75,7 @@
   <script src="vendor/jszip/jszip.min.js"></script>
   <script src="js/shared-utils.js"></script>
   <script src="js/gds-shell.js"></script>
+  <script src="js/resize-processing.js"></script>
   <script src="js/resize.js"></script>
 </body>
 </html>

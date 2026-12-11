@@ -103,3 +103,18 @@ test("blank scenes centre and every crop remains inside the source", async ({
   });
   expect(result).toEqual([null, 150, 900, true]);
 });
+
+test("landscape crops keep headroom when a standing subject cannot fit", async ({ page }) => {
+  await page.goto("/resize.html");
+  const crops = await page.evaluate(() => {
+    const subject = { left: 0.15, right: 0.88, top: 0.09, bottom: 0.97 };
+    return [2, 4 / 3, 1].map(ratio =>
+      ResizeProcessing.cropRect(1600, 2000, ratio, subject)
+    );
+  });
+  for (const crop of crops) {
+    expect(crop.y).toBeGreaterThanOrEqual(0);
+    expect(crop.y).toBeLessThanOrEqual(180 - 0.05 * crop.height);
+    expect(crop.y + crop.height).toBeLessThanOrEqual(2000);
+  }
+});

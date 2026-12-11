@@ -145,16 +145,22 @@ window.ResizeProcessing = (() => {
     const width = Math.min(w, h * ratio),
       height = Math.min(h, w / ratio);
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
-    function axis(length, span, low, high) {
+    function axis(length, span, low, high, keepTop = false) {
       if (!subject) return (length - span) / 2;
       const margin = Math.max((high - low) * length * 0.1, span * 0.04);
       const start = Math.max(0, low * length - margin),
         end = Math.min(length, high * length + margin);
+      // A wide crop can be much shorter than a standing subject. Preserve
+      // the top of the subject with headroom before sacrificing lower detail.
+      if (keepTop && end - start > span) {
+        const headroom = Math.min(margin, span * 0.14);
+        return clamp(low * length - headroom, 0, length - span);
+      }
       return clamp((start + end - span) / 2, 0, length - span);
     }
     return {
       x: axis(w, width, subject?.left, subject?.right),
-      y: axis(h, height, subject?.top, subject?.bottom),
+      y: axis(h, height, subject?.top, subject?.bottom, true),
       width,
       height,
       clipped:

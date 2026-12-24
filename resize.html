@@ -50,8 +50,8 @@
 
       <div class="form-group" id="dropZone">
         <label for="imageInput">Choose an image or drop it here</label>
-        <input type="file" id="imageInput" accept="image/*" aria-describedby="selectedFile" />
-        <small>JPEG, PNG, WebP and other formats your browser can open. Animated images export as still JPEGs.</small>
+        <input type="file" id="imageInput" accept="image/*,.webp,image/webp" aria-describedby="selectedFile" />
+        <small>JPEG, PNG, WebP and other formats your browser can open. WebP files always export as JPGs with a white background behind transparent areas. Animated images use the first frame only.</small>
         <span id="selectedFile" aria-live="polite"></span>
       </div>
 

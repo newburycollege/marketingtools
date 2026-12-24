@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <title>Media Stripper</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Remove supported metadata from video, audio and images locally, without re-encoding.">
+  <meta name="description" content="Remove supported metadata from video, audio and images locally. Convert WebP files to PNG.">
   <link rel="stylesheet" href="css/gds-theme.css">
   <link rel="stylesheet" href="css/video-stripper.css">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -16,16 +16,16 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
 </head>
-<body data-app-key="media-stripper" data-app-title="Media Stripper" data-app-intro="Remove supported metadata from video, audio and image files without re-encoding the media.">
+<body data-app-key="media-stripper" data-app-title="Media Stripper" data-app-intro="Remove supported metadata from video, audio and image files and convert WebP images to PNG.">
   <div id="app-shell"><p class="app-note">Loading Marketing Tools… If this message persists, refresh the page or contact Marketing.</p></div><noscript><p>This toolkit requires JavaScript to run.</p></noscript>
   <template id="app-page-content">
     <div class="app-note"><strong>Your media stays on this device.</strong> Files are processed in your browser, not uploaded. Use only files you are authorised to edit.</div>
     <section class="vs-panel" aria-labelledby="vs-heading">
       <h2 id="vs-heading">Choose media files</h2>
       <label id="vs-drop-zone" class="vs-drop-zone" for="vs-file-input" tabindex="0">
-        <span class="vs-drop-zone__title">Drop MP4, MOV, M4V, MP3, JPG or PNG files here</span>
+        <span class="vs-drop-zone__title">Drop MP4, MOV, M4V, MP3, JPG, PNG or WebP files here</span>
         <span class="vs-drop-zone__help">or select one or more files from this device</span>
-        <input id="vs-file-input" type="file" multiple accept=".mp4,.mov,.m4v,.mp3,.jpg,.jpeg,.png,video/mp4,video/quicktime,audio/mpeg,image/jpeg,image/png">
+        <input id="vs-file-input" type="file" multiple accept=".mp4,.mov,.m4v,.mp3,.jpg,.jpeg,.png,.webp,video/mp4,video/quicktime,audio/mpeg,image/jpeg,image/png,image/webp">
       </label>
       <div id="vs-file-card" class="vs-file-card" hidden><div><strong id="vs-file-name"></strong><span id="vs-file-details"></span></div><button id="vs-change-file" class="gds-button gds-button--secondary" type="button">Choose files</button></div>
       <div class="vs-actions"><button id="vs-clean-button" class="gds-button" type="button" disabled>Strip metadata</button><button id="vs-cancel-button" class="gds-button gds-button--secondary" type="button" hidden>Cancel</button><button id="vs-reset-button" class="gds-button gds-button--secondary" type="button" disabled>Clear files</button></div>
@@ -36,6 +36,7 @@
     <details class="vs-details"><summary>Technical information and limitations</summary>
       <p><strong>Video:</strong> FFmpeg copies video, audio and subtitle streams without re-encoding. It excludes inherited global and stream tags, chapters, attached pictures and data tracks. Codec-specific information can remain inside copied streams. M4V outputs use MP4.</p>
       <p><strong>MP3:</strong> Recognised ID3, APE and Lyrics3v2 tags are removed without altering MPEG audio frames. Playback headers are retained. Unrecognised data and unsupported frame types are rejected.</p>
+      <p><strong>WebP:</strong> Downloads as a PNG with transparency preserved. Animated files use the first frame only.</p>
       <p><strong>JPEG and PNG:</strong> Recognised metadata is removed without recompressing the image. Orientation and colour profiles are retained where necessary; The tool removes JPEG APP11 and PNG caBX Content Credentials, XMP, comments, PNG text and unrecognised ancillary PNG chunks. Standard colour, transparency and animation data are preserved. Multi-picture JPEGs are rejected to prevent damage.</p>
       <p>Large files or batches may exceed browser memory. Process them in smaller batches or use a trusted desktop tool. Downloads are withheld if the output still contains a recognised C2PA manifest-store, C2PA video box or video XMP identifier. Custom information inside colour profiles or encoded streams can remain. This check does not cover external credentials, watermarks or fingerprints. Preserve originals and any required attribution or provenance.</p>
     </details>

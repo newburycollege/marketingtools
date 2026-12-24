@@ -3,6 +3,7 @@ document.addEventListener('app-shell-ready', () => {
   const [form, source, artist, song, month, canvas, player, render, cancel, save, status] =
     'track source artist song month video player render cancel save status'.split(' ').map(byId);
   const ctx = canvas.getContext('2d', {alpha:false});
+  ctx.scale(1.5,1.5);
   const fps = 30;
   const now = new Date();
   month.value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
@@ -12,12 +13,17 @@ document.addEventListener('app-shell-ready', () => {
 
   // Keep a short rolling history of stereo energy. The two traces respond
   // differently to transients (peak) and sustained sound (RMS).
-  function analyse(buffer) {
+  async function analyse(buffer,job) {
     const left = buffer.getChannelData(0);
     const right = buffer.getChannelData(buffer.numberOfChannels-1);
     const traces = [[],[]];
     const step = Math.round(buffer.sampleRate / 60);
     for (let start=0; start<left.length; start+=step) {
+      if (start%(step*1200)===0) {
+        report('Analysing waveform…', start/left.length);
+        await new Promise(resolve => setTimeout(resolve,0));
+        if (engine!==job) return;
+      }
       const end = Math.min(start+step,left.length);
       let peak=0, power=0;
       for (let i=start; i<end; i++) {
@@ -69,25 +75,44 @@ document.addEventListener('app-shell-ready', () => {
     caption(isNaN(date) ? 'Month and year' : dateFormat.format(date),867,38);
     caption('newbury.college/music',931,34,true);
 
-    ctx.lineCap = 'round';
-    for (const [band,colour] of ['#4052A0','#f42941'].entries()) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = band ? 4 : 6;
-      for (let i=-45; i<=45; i++) {
-        const age = Math.abs(i);
-        const fade = Math.cos(age*Math.PI/92);
-        const index = Math.floor(time*60)-age;
-        const amplitude = levels ? (levels[band][index] || 0) :
-          .15+.74*Math.abs(Math.sin(i*.32+band)*Math.cos(i*1.73+band));
-        const height = amplitude*fade*(band ? 100 : 127);
-        const centre = 640+Math.sin(i*.14-time*4+band*3)*height*.22;
-        ctx.globalAlpha = fade*fade;
+    // Sample recent audio at evenly spaced knots. Each older contour
+    // recedes towards the centre and trails the leading edge.
+    ctx.globalCompositeOperation = 'lighter';
+    for (const band of [0,1]) {
+      const direction = band ? 1 : -1;
+      for (let layer=18; layer>=0; layer--) {
+        const depth = layer/19;
+        const t = time-depth*.32;
+        const points = [0];
+        for (let k=1; k<13; k++) {
+          const index = Math.round(t*60)-Math.abs(k-6)*3;
+          let energy = .86;
+          if (levels) {
+            const trace = levels[band];
+            energy = 0;
+            for (let j=0; j<5; j++) energy += (trace[index-j] || 0)/5;
+            energy = Math.sqrt(energy);
+          }
+          const shape = Math.tanh(1.6*Math.sin(1.41*k-t*3.1+band*.45)
+            + .85*Math.sin(k*2.22+t*1.8));
+          const envelope = Math.min(1,k/2,(13-k)/2);
+          points.push(energy*envelope*(shape*91+direction*(53-depth*68)));
+        }
+        points.push(0);
         ctx.beginPath();
-        ctx.moveTo(360+i*7,centre-height);
-        ctx.lineTo(360+i*7,centre+height);
+        ctx.moveTo(30,640);
+        for (let k=1; k<points.length; k++) {
+          const x = 35+k*50;
+          ctx.bezierCurveTo(x-13,640+points[k-1],x-37,640+points[k],x,640+points[k]);
+        }
+        ctx.lineTo(690,640);
+        ctx.lineWidth = layer ? 1.45 : 2.3;
+        ctx.globalAlpha = layer ? .95*(1-depth)**1.55 : 1;
+        ctx.strokeStyle = band ? (layer ? '#3868ff' : '#64edff') : (layer ? '#ff143c' : '#ff4287');
         ctx.stroke();
       }
     }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
 
@@ -118,27 +143,53 @@ document.addEventListener('app-shell-ready', () => {
     else preview();
   }
 
+  const progress = byId('progress');
+  const elapsed = byId('elapsed');
+  let lastUpdate;
+  function report(label, fraction) {
+    lastUpdate = performance.now();
+    if (fraction == null) progress.removeAttribute('value');
+    else progress.value = Math.round(fraction*100);
+    status.textContent = label + (fraction == null ? '' : ' '+progress.value+'%');
+  }
+
+  async function loadEngine(job) {
+    report('Loading local media engine (31 MB on first use)…');
+    if (!window.FFmpegWASM) throw Error('Media engine unavailable. Refresh the page and retry.');
+    const ff = job.ff = new FFmpegWASM.FFmpeg();
+    const base = new URL('vendor/ffmpeg/core/',document.baseURI);
+    await ff.load({coreURL:new URL('ffmpeg-core.js',base).href,wasmURL:new URL('ffmpeg-core.wasm',base).href});
+    return ff;
+  }
+
   async function process(task) {
     lock(true);
-    const ff = engine = new FFmpegWASM.FFmpeg();
-    const base = new URL('vendor/ffmpeg/core/',document.baseURI);
-    cancel.onclick = () => {
+    const job = engine = {};
+    progress.hidden = elapsed.hidden = false;
+    const start = lastUpdate = performance.now();
+    elapsed.textContent = '0s elapsed';
+    function finish(message) {
+      clearInterval(timer);
+      if (engine!==job) return;
       engine = null;
-      ff.terminate();
-      status.textContent = 'Cancelled.';
+      job.ff?.terminate();
+      progress.hidden = elapsed.hidden = true;
+      if (message) status.textContent = message;
+      if (!levels) source.value = '';
       lock(false);
-    };
-    try {
-      await ff.load({coreURL:new URL('ffmpeg-core.js',base).href,wasmURL:new URL('ffmpeg-core.wasm',base).href});
-      await task(ff);
-    } catch (error) {
-      if (engine===ff) status.textContent = error.message || 'Processing failed. Try a shorter file or another format.';
-    } finally {
-      if (engine===ff) {
-        ff.terminate();
-        engine = null;
-        lock(false);
+    }
+    const timer = setInterval(() => {
+      elapsed.textContent = Math.floor((performance.now()-start)/1000)+'s elapsed';
+      if (performance.now()-lastUpdate>90000) {
+        finish('No progress for 90 seconds. Check your connection and retry, or try a shorter file.');
       }
+    },1000);
+    cancel.onclick = () => finish('Cancelled.');
+    try {
+      await task(job);
+      finish();
+    } catch (error) {
+      finish(error.message || 'Processing failed. Try a shorter file or another format.');
     }
   }
 
@@ -154,24 +205,42 @@ document.addEventListener('app-shell-ready', () => {
       status.textContent = 'Choose an MP3, M4A, OGG, AIF, AIFF or WAV file.';
       return;
     }
-    status.textContent = 'Reading audio…';
-    await process(async ff => {
-      await ff.writeFile('source',new Uint8Array(await file.arrayBuffer()));
-      if (await ff.exec(['-i','source','-vn','-ac','2','-ar','44100','preview.wav'])) {
-        throw Error('Unable to read this track. Check that the file contains playable audio.');
+    await process(async job => {
+      const context = new OfflineAudioContext(2,1,44100);
+      let audio = file, buffer;
+      report('Reading '+(file.size/1048576).toFixed(1)+' MB of audio…');
+      const input = await file.arrayBuffer();
+      if (engine!==job) return;
+      report('Decoding audio in your browser…');
+      try {
+        buffer = await context.decodeAudioData(input);
+      } catch {
+        if (engine!==job) return;
+        const ff = await loadEngine(job);
+        report('Preparing audio conversion…');
+        await ff.writeFile('source',new Uint8Array(await file.arrayBuffer()));
+        const update = ({progress}) => {
+          if (job===engine && progress>=0 && progress<=1) report('Converting audio…',progress);
+        };
+        ff.on('progress',update);
+        const code = await ff.exec(['-i','source','-vn','-ac','2','-ar','44100','preview.wav']);
+        ff.off('progress',update);
+        if (code) throw Error('Unable to read this track. Check that the file contains playable audio.');
+        const bytes = await ff.readFile('preview.wav');
+        audio = new Blob([bytes],{type:'audio/wav'});
+        buffer = await context.decodeAudioData(bytes.buffer);
       }
-      const bytes = await ff.readFile('preview.wav');
-      const wav = new Blob([bytes],{type:'audio/wav'});
-      const buffer = await new OfflineAudioContext(2,1,44100).decodeAudioData(bytes.buffer);
-      if (engine!==ff) return;
+      if (engine!==job) return;
+      const traces = await analyse(buffer,job);
+      if (engine!==job) return;
       duration = buffer.duration;
-      levels = analyse(buffer);
-      player.src = URL.createObjectURL(wav);
+      levels = traces;
+      player.src = URL.createObjectURL(audio);
       status.textContent = 'Ready to preview or export.';
     });
   };
 
-  async function encode(ff,config) {
+  async function encode(job,config) {
     const chunks = [];
     let failure;
     const encoder = new VideoEncoder({
@@ -186,17 +255,17 @@ document.addEventListener('app-shell-ready', () => {
       encoder.configure(config);
       const count = Math.ceil(duration*fps);
       for (let i=0; i<count; i++) {
-        if (engine!==ff) return;
+        if (engine!==job) return;
         if (failure) throw failure;
         draw(i/fps);
         const frame = new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps)});
         try { encoder.encode(frame,{keyFrame:i%(fps*2)===0}); }
         finally { frame.close(); }
         if (i%10===0) {
-          status.textContent = 'Rendering video… '+Math.floor(i/count*100)+'%';
+          report('Rendering video…',i/count);
           await new Promise(resolve=>setTimeout(resolve,0));
         }
-        while (encoder.encodeQueueSize>8 && engine===ff && !failure) {
+        while (encoder.encodeQueueSize>8 && engine===job && !failure) {
           await new Promise(resolve=>setTimeout(resolve,10));
         }
       }
@@ -212,21 +281,26 @@ document.addEventListener('app-shell-ready', () => {
     event.preventDefault();
     if (busy || !levels) return;
     invalidate();
-    const config = {codec:'avc1.42001f',width:720,height:1280,framerate:fps,
-      bitrate:3500000,avc:{format:'annexb'},latencyMode:'quality'};
+    const config = {codec:'avc1.420028',width:1080,height:1920,framerate:fps,
+      bitrate:6500000,avc:{format:'annexb'},latencyMode:'quality'};
     status.textContent = 'Preparing video…';
-    await process(async ff => {
+    await process(async job => {
       if (!window.VideoEncoder || !(await VideoEncoder.isConfigSupported(config)).supported) {
         throw Error('H.264 export requires a browser with WebCodecs support. Try desktop Chrome or Edge.');
       }
-      const video = await encode(ff,config);
-      if (engine!==ff) return;
-      status.textContent = 'Adding audio…';
+      if (engine!==job) return;
+      const ff = await loadEngine(job);
+      const video = await encode(job,config);
+      if (engine!==job) return;
+      report('Adding audio…');
       await ff.writeFile('video.h264',video);
       const audio = await (await fetch(player.src)).arrayBuffer();
-      await ff.writeFile('track.wav',new Uint8Array(audio));
-      const result = await ff.exec(['-r',String(fps),'-i','video.h264','-i','track.wav',
-        '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','output.mp4']);
+      await ff.writeFile('track',new Uint8Array(audio));
+      ff.on('progress',({progress}) => {
+        if (engine===job && progress>=0 && progress<=1) report('Adding audio…',progress);
+      });
+      const result = await ff.exec(['-r',String(fps),'-i','video.h264','-i','track',
+        '-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','output.mp4']);
       if (result) throw Error('MP4 export failed. Try a shorter track.');
       const data = await ff.readFile('output.mp4');
       save.href = URL.createObjectURL(new Blob([data],{type:'video/mp4'}));

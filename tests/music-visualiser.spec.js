@@ -34,8 +34,32 @@ test('Music Visualiser exports a portrait MP4 and invalidates it after edits', a
     video.onerror = () => reject(Error('Invalid video'));
     video.src = link.href;
   }));
-  expect(metadata.slice(0,2)).toEqual([720,1280]);
+  expect(metadata.slice(0,2)).toEqual([1080,1920]);
   expect(metadata[2]).toBeCloseTo(1,1);
   await page.locator('#song').fill('Updated');
   await expect(page.locator('#save')).toBeHidden();
+});
+
+test('a stalled decoder shows progress, can be cancelled and times out', async ({page}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    OfflineAudioContext.prototype.decodeAudioData = () => new Promise(() => {});
+  });
+  await page.goto('/music-visualiser.html');
+  const file = {name:'stalled.mp3',mimeType:'audio/mpeg',buffer:Buffer.alloc(16)};
+  const choose = async () => {
+    await page.locator('#source').setInputFiles(file);
+    await expect(page.locator('#status')).toContainText('Decoding');
+    await expect(page.locator('#progress')).toBeVisible();
+  };
+  await choose();
+  await page.clock.fastForward(3000);
+  await expect(page.locator('#elapsed')).toContainText('elapsed');
+  await page.locator('#cancel').click();
+  await expect(page.locator('#progress')).toBeHidden();
+  await choose();
+  await page.clock.fastForward(92000);
+  await expect(page.locator('#status')).toContainText('No progress');
+  await expect(page.locator('#source')).toBeEnabled();
+  await expect(page.locator('#progress')).toBeHidden();
 });

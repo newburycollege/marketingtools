@@ -27,6 +27,10 @@
             <p class="hint-text">MP3, M4A, OGG, AIF, AIFF or WAV</p>
             <input id="source" type="file" accept=".mp3,.m4a,.ogg,.aif,.aiff,.wav" required>
           </div>
+          <progress id="progress" max="100" hidden style="width:100%" aria-label="Processing progress"></progress>
+          <span id="elapsed" hidden></span>
+          <p id="status" role="status">Choose a track to preview the animation.</p>
+          <button id="cancel" type="button" class="btn-secondary" hidden>Cancel</button>
           <div class="form-group">
             <label for="artist">Artist name</label>
             <input id="artist" type="text" maxlength="80" required pattern=".*\S.*">
@@ -39,19 +43,17 @@
             <label for="month">Month and year</label>
             <input id="month" class="app-textarea" type="month" required pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM">
           </div>
-          <p class="hint-text">9:16 portrait · 720 × 1280 · 30 fps</p>
+          <p class="hint-text">9:16 portrait · 1080 × 1920 · 30 fps</p>
           <div class="app-actions">
             <button id="render" type="submit" disabled>Export MP4</button>
-            <button id="cancel" type="button" class="btn-secondary" hidden>Cancel</button>
           </div>
         </form>
-        <p id="status" role="status">Choose a track to preview the animation.</p>
         <a id="save" class="downloadLink" hidden>Download MP4</a>
       </section>
       <section class="app-card" style="min-width:0">
         <h2 class="app-section-title">Video preview</h2>
         <div style="position:relative;width:min(100%, 310px);margin:auto">
-          <canvas width="720" height="1280" id="video" style="display:block;width:100%" aria-label="Portrait video preview"></canvas>
+          <canvas width="1080" height="1920" id="video" style="display:block;width:100%" aria-label="Portrait video preview"></canvas>
           <div id="guide" hidden style="position:absolute;inset:14.84375% 0;border:1px dashed white;pointer-events:none"></div>
         </div>
         <audio id="player" controls style="width:100%;margin:12px 0"></audio>

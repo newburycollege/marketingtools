@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Music Visualiser</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="css/gds-theme.css" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32x32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="favicon-16x16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+</head>
+<body data-app-key="music-visualiser" data-app-title="Music Visualiser" data-app-intro="Create a portrait MP4 with a waveform that moves to your music. Your audio stays on this device.">
+  <div id="app-shell"><p class="app-note">Loading Marketing Tools… If this message persists, refresh the page or contact Marketing.</p></div><noscript><p>This toolkit requires JavaScript to run.</p></noscript>
+
+  <template id="app-page-content">
+    <div class="app-grid app-grid--two">
+      <section class="app-card" style="min-width:0">
+        <h2 class="app-section-title">Track details</h2>
+        <form id="track">
+          <div class="form-group">
+            <label for="source">Audio file</label>
+            <p class="hint-text">MP3, M4A, OGG, AIF, AIFF or WAV</p>
+            <input id="source" type="file" accept=".mp3,.m4a,.ogg,.aif,.aiff,.wav" required>
+          </div>
+          <div class="form-group">
+            <label for="artist">Artist name</label>
+            <input id="artist" type="text" maxlength="80" required pattern=".*\S.*">
+          </div>
+          <div class="form-group">
+            <label for="song">Song title</label>
+            <input id="song" type="text" maxlength="100" required pattern=".*\S.*">
+          </div>
+          <div class="form-group">
+            <label for="month">Month and year</label>
+            <input id="month" class="app-textarea" type="month" required pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM">
+          </div>
+          <p class="hint-text">9:16 portrait · 720 × 1280 · 30 fps</p>
+          <div class="app-actions">
+            <button id="render" type="submit" disabled>Export MP4</button>
+            <button id="cancel" type="button" class="btn-secondary" hidden>Cancel</button>
+          </div>
+        </form>
+        <p id="status" role="status">Choose a track to preview the animation.</p>
+        <a id="save" class="downloadLink" hidden>Download MP4</a>
+      </section>
+      <section class="app-card" style="min-width:0">
+        <h2 class="app-section-title">Video preview</h2>
+        <div style="position:relative;width:min(100%, 310px);margin:auto">
+          <canvas width="720" height="1280" id="video" style="display:block;width:100%" aria-label="Portrait video preview"></canvas>
+          <div id="guide" hidden style="position:absolute;inset:14.84375% 0;border:1px dashed white;pointer-events:none"></div>
+        </div>
+        <audio id="player" controls style="width:100%;margin:12px 0"></audio>
+        <label><input type="checkbox" id="safe"> Show 4:5 safe area in preview</label>
+      </section>
+    </div>
+  </template>
+  <script src="js/shared-utils.js"></script>
+  <script src="js/gds-shell.js"></script>
+  <script src="vendor/ffmpeg/api/ffmpeg.js"></script>
+  <script src="js/music-visualiser.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@ A static, browser-based marketing toolkit with a shared GDS-inspired interface. 
 | QR Code Generator | `qr.html` |
 | Image Resizer | `resize.html` |
 | Media Stripper | `media-stripper.html` |
+| Music Visualiser | `music-visualiser.html` |
 | UTM Link Builder | `utm-builder.html` |
 | Apprenticeship Vacancy Builder | `vacancy-post-builder.html` |
 | HR Vacancy Builder | `hr-vacancy-builder.html` |

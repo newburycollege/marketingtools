@@ -3,6 +3,7 @@
     { key: 'home', title: 'Home', href: 'index.html', icon: 'fa-home', prefix: 'fas' },
     { key: 'qr', title: 'QR Code Generator', href: 'qr.html', icon: 'fa-qrcode', prefix: 'fas' },
     { key: 'resize', title: 'Image Resizer', href: 'resize.html', icon: 'fa-images', prefix: 'fas' },
+    { key: 'music-visualiser', title: 'Music Visualiser', href: 'music-visualiser.html', icon: 'fa-wave-square', prefix: 'fas' },
     { key: 'media-stripper', title: 'Media Stripper', href: 'media-stripper.html', icon: 'fa-photo-film', prefix: 'fas' },
     { key: 'utm', title: 'UTM Link Builder', href: 'utm-builder.html', icon: 'fa-bullhorn', prefix: 'fas' },
     { key: 'vacancy-builder', title: 'Apprenticeship Vacancy Builder', href: 'vacancy-post-builder.html', icon: 'fa-bolt', prefix: 'fas' },
